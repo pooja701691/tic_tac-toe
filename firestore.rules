@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: games
+    // Document ID: auto-generated
+    // Fields:
+    //   - board: list (required) - 9 elements, each 'X', 'O', or null
+    //   - isXNext: bool (required) - true if X's turn
+    //   - winner: string (optional) - 'X', 'O', or 'Draw'
+    //   - winningLine: list (optional) - indices of winning squares
+    //   - status: string (required) - 'waiting', 'playing', 'finished'
+    //   - players: map (required) - { [uid]: 'X' | 'O' }
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isPlayer(gameData) {
+      return isAuthenticated() && request.auth.uid in gameData.players;
+    }
+
+    function isValidGame(data) {
+      return data.board is list && data.board.size() == 9 &&
+             data.isXNext is bool &&
+             data.status in ['waiting', 'playing', 'finished'] &&
+             data.players is map &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /games/{gameId} {
+      allow read: if isAuthenticated();
+      
+      allow create: if isAuthenticated() && 
+                      isValidGame(request.resource.data) &&
+                      request.resource.data.players[request.auth.uid] in ['X', 'O'];
+      
+      allow update: if isAuthenticated() && 
+                      isValidGame(request.resource.data) &&
+                      (
+                        // Allow joining a game
+                        (resource.data.status == 'waiting' && 
+                         request.resource.data.status == 'playing' &&
+                         request.resource.data.players.size() == 2) ||
+                        // Allow playing a move
+                        (isPlayer(resource.data) && 
+                         resource.data.status == 'playing') ||
+                        // Allow finishing a game
+                        (isPlayer(resource.data) && 
+                         request.resource.data.status == 'finished')
+                      );
+      
+      allow delete: if false; // Games are permanent for now
+    }
+
+    match /users/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "entities": {
+    "Game": {
+      "title": "Game",
+      "description": "A Tic Tac Toe game session",
+      "type": "object",
+      "properties": {
+        "board": {
+          "type": "array",
+          "description": "The 3x3 board state"
+        },
+        "isXNext": {
+          "type": "boolean",
+          "description": "Whose turn it is"
+        },
+        "winner": {
+          "type": "string",
+          "description": "Winner of the game (X, O, or Draw)"
+        },
+        "winningLine": {
+          "type": "array",
+          "description": "Indices of the winning line"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"],
+          "description": "Current status of the game"
+        },
+        "players": {
+          "type": "object",
+          "description": "Player UIDs mapped to their symbol"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the game was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the game was last updated"
+        }
+      },
+      "required": ["board", "isXNext", "status", "players", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/games/{gameId}": {
+      "schema": "Game",
+      "description": "Collection of game sessions"
+    }
+  }
+}
